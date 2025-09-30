@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "Nebula — Gemini Chat Lister",
+  "description": "Lists your Gemini conversations with smart caching. No duplicate fetches if data is already in local DB.",
+  "version": "0.1.1",
+  "permissions": ["storage"],
+  "host_permissions": ["https://gemini.google.com/*"],
+  "action": {
+    "default_title": "Nebula",
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "service_worker": "service_worker.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://gemini.google.com/*"],
+      "js": ["content_script.js"],
+      "run_at": "document_start"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": ["page_hook.js"],
+      "matches": ["https://gemini.google.com/*"]
+    }
+  ],
+
+  "options_page": "options.html"
+}

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Nebula</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Nebula</h1>
+      <button id="syncBtn" title="Sync now">⟳ Sync</button>
+    </header>
+
+    <section class="controls">
+      <input id="search" placeholder="Search titles…" />
+      <select id="sort">
+        <option value="desc">Newest first</option>
+        <option value="asc">Oldest first</option>
+      </select>
+    </section>
+
+    <ul id="list" class="list"></ul>
+
+    <footer>
+      <small id="status">Ready.</small>
+    </footer>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

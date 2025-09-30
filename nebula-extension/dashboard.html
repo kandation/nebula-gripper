@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Nebula — Dashboard</title>
+    <link rel="stylesheet" href="dashboard.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">Nebula</div>
+      <div class="tools">
+        <button id="syncBtn" class="btn">⟳ Sync</button>
+        <button id="themeToggle" class="btn">🌓 Theme</button>
+      </div>
+    </header>
+
+    <section class="controls">
+      <div class="row">
+        <label>
+          Account
+          <select id="accountSelect"></select>
+        </label>
+        <label>
+          Time
+          <select id="timeSelect">
+            <option value="all">All time</option>
+            <option value="today">Today</option>
+            <option value="yesterday">Yesterday</option>
+            <option value="two_weeks">Last 2 weeks</option>
+            <option value="this_month">This month</option>
+            <option value="range">Custom range</option>
+          </select>
+        </label>
+        <label id="rangeWrap" style="display: none">
+          From <input type="date" id="fromDate" /> To
+          <input type="date" id="toDate" />
+        </label>
+        <label>
+          Label
+          <input id="labelFilter" placeholder="label name" />
+        </label>
+        <label>
+          Folder
+          <input id="folderFilter" placeholder="folder name" />
+        </label>
+        <label>
+          Search
+          <input id="searchInput" placeholder="Title contains…" />
+        </label>
+        <label>
+          Sort
+          <select id="sortSelect">
+            <option value="desc">Newest</option>
+            <option value="asc">Oldest</option>
+          </select>
+        </label>
+        <label>
+          Page size
+          <select id="pageSizeSelect">
+            <option>25</option>
+            <option>50</option>
+            <option>100</option>
+          </select>
+        </label>
+        <label class="chk"
+          ><input type="checkbox" id="favOnly" /> Favorites</label
+        >
+        <label class="chk"
+          ><input type="checkbox" id="archOnly" /> Archived</label
+        >
+        <button id="clearFilters" class="btn">Clear</button>
+      </div>
+    </section>
+
+    <main class="layout">
+      <aside class="sidebar">
+        <div class="group-title">Quick Actions</div>
+        <ul class="menu">
+          <li><a href="#" id="openCrossLLM">Cross-LLM Search</a></li>
+          <li><a href="#" id="openSorter">Sort Conversations</a></li>
+          <li><a href="#" id="openSummarize">Summarize Conversations</a></li>
+          <li><a href="#" id="openFavorites">Favorites Management</a></li>
+          <li>
+            <a href="#" id="openTimeFilter">Time-based & Account Filters</a>
+          </li>
+          <li><a href="#" id="exportBtn">Export Conversations</a></li>
+          <li><a href="#" id="bulkDelete">Delete Multiple Conversations</a></li>
+          <li><a href="#" id="labelsBtn">Unlimited Labels</a></li>
+          <li><a href="#" id="archiveView">Conversations Archive</a></li>
+        </ul>
+
+        <div class="group-title">Account Manager</div>
+        <div id="accountsBox" class="accounts"></div>
+      </aside>
+
+      <section class="content">
+        <div id="stats" class="stats"></div>
+        <ul id="list" class="list"></ul>
+        <div class="pager">
+          <button id="prevPage" class="btn">&laquo; Prev</button>
+          <span id="pageInfo"></span>
+          <button id="nextPage" class="btn">Next &raquo;</button>
+        </div>
+      </section>
+    </main>
+
+    <template id="itemTpl">
+      <li class="item">
+        <div class="icon"></div>
+        <div class="main">
+          <div class="title"></div>
+          <div class="meta"></div>
+          <div class="labels"></div>
+        </div>
+        <div class="actions">
+          <button class="fav btn">♡</button>
+          <button class="arc btn">📦</button>
+          <button class="lab btn">🏷️</button>
+          <button class="fld btn">📁</button>
+          <button class="ico btn">🔤</button>
+          <button class="open btn">↗</button>
+        </div>
+      </li>
+    </template>
+
+    <!-- เพิ่มส่วนนี้ภายใน <body> ของ dashboard.html (ส่วนอื่นคงเดิมของคุณ) -->
+    <section class="pad-sm">
+      <h3>Labels & Folders</h3>
+      <div id="dashLabels" class="row wrap gap-xs pad-xs"></div>
+      <div id="dashFolders" class="row wrap gap-xs pad-xs"></div>
+    </section>
+    <script>
+      // โหลดรายการ label/folder จาก BG
+      chrome.runtime.sendMessage(
+        { type: "GET_HEADERS", filter: { page: 1, pageSize: 1000 } },
+        (r) => {
+          if (!r?.ok) return;
+          const labels = new Set(),
+            folders = new Set();
+          r.items.forEach((x) => {
+            (x.labels || []).forEach((l) => labels.add(l));
+            if (x.folder) folders.add(x.folder);
+          });
+          const L = document.getElementById("dashLabels");
+          L.innerHTML = [...labels]
+            .sort()
+            .map((l) => `<span class="label">${l}</span>`)
+            .join("");
+          const F = document.getElementById("dashFolders");
+          F.innerHTML = [...folders]
+            .sort()
+            .map((f) => `<span class="label">📁 ${f}</span>`)
+            .join("");
+        }
+      );
+    </script>
+
+    <script type="module" src="dashboard.js"></script>
+  </body>
+</html>

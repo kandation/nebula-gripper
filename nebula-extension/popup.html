@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Nebula</title>
+    <link rel="stylesheet" href="popup.css" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+  </head>
+  <body>
+    <div class="root card">
+      <!-- Topbar -->
+      <header class="row between center pad-sm border-b">
+        <div class="brand">Nebula</div>
+        <div class="row gap-xs">
+          <button id="syncBtn" class="btn">⟳ Sync</button>
+          <button id="filtersToggle" class="btn ghost">Filters</button>
+          <button id="themeToggle" class="btn" title="Toggle theme">🌓</button>
+          <button id="openFull" class="btn" title="Open full dashboard">
+            ⤢
+          </button>
+        </div>
+      </header>
+
+      <!-- Big Search -->
+      <section class="pad-sm border-b">
+        <input id="searchInput" class="input big" placeholder="Search title…" />
+      </section>
+
+      <!-- Filters (collapsible) -->
+      <section id="filtersPanel" class="controls pad-sm border-b hide">
+        <div class="grid g-3 gap-sm">
+          <label class="ctl">
+            <span>Account</span>
+            <select id="accountSelect" class="input"></select>
+          </label>
+          <label class="ctl">
+            <span>Time</span>
+            <select id="timeSelect" class="input">
+              <option value="all">All time</option>
+              <option value="today">Today</option>
+              <option value="yesterday">Yesterday</option>
+              <option value="two_weeks">Last 2 weeks</option>
+              <option value="this_month">This month</option>
+              <option value="range">Custom range</option>
+            </select>
+          </label>
+          <label id="rangeWrap" class="ctl" style="display: none">
+            <span>Range</span>
+            <div class="row gap-xs">
+              <input type="date" id="fromDate" class="input" />
+              <input type="date" id="toDate" class="input" />
+            </div>
+          </label>
+          <label class="ctl">
+            <span>Label</span>
+            <select id="labelSelect" class="input"></select>
+          </label>
+          <label class="ctl">
+            <span>Folder</span>
+            <select id="folderSelect" class="input"></select>
+          </label>
+          <label class="ctl">
+            <span>Sort</span>
+            <select id="sortSelect" class="input">
+              <option value="desc">Newest</option>
+              <option value="asc">Oldest</option>
+            </select>
+          </label>
+          <label class="ctl">
+            <span>Page size</span>
+            <select id="pageSizeSelect" class="input">
+              <option>10</option>
+              <option>25</option>
+              <option>50</option>
+            </select>
+          </label>
+          <div class="row gap-sm wrap">
+            <label class="chip"
+              ><input type="checkbox" id="favOnly" /> Favorites</label
+            >
+            <label class="chip"
+              ><input type="checkbox" id="archOnly" /> Archived</label
+            >
+            <button id="clearFilters" class="btn ghost">Clear</button>
+            <button id="manageLabels" class="btn ghost">Manage Labels</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- List -->
+      <main class="content pad-sm">
+        <div id="stats" class="muted pad-xs"></div>
+        <div id="emptyHint" class="muted pad-xs" style="display: none">
+          No conversations yet. Click <b>Sync</b> to add an account and download
+          your Gemini conversations.
+        </div>
+        <ul id="list" class="vlist"></ul>
+        <div class="pager row center gap-sm pad-xs">
+          <div
+            id="syncProgress"
+            class="muted"
+            style="flex: 1; text-align: left"
+          ></div>
+          <button id="prevPage" class="btn">&laquo; Prev</button>
+          <span id="pageInfo" class="muted"></span>
+          <button id="nextPage" class="btn">Next &raquo;</button>
+        </div>
+      </main>
+
+      <!-- Accounts manager -->
+      <details class="pad-sm">
+        <summary class="muted">Account Manager</summary>
+        <div id="accountsBox" class="accounts pad-xs"></div>
+      </details>
+
+      <footer class="pad-xs border-t muted">
+        <small id="status">Ready.</small>
+      </footer>
+    </div>
+
+    <!-- Item Template -->
+    <template id="itemTpl">
+      <li class="item row gap-sm">
+        <!-- ICON COLUMN -->
+        <div class="ico-box" title="Set Icon"></div>
+
+        <!-- MAIN INFO -->
+        <div class="col grow">
+          <div class="row between">
+            <div class="title"></div>
+            <div class="meta right"></div>
+          </div>
+          <div class="detail muted"></div>
+          <div class="row gap-xs wrap labels"></div>
+        </div>
+
+        <!-- ACTIONS -->
+        <div class="row gap-xs">
+          <button class="btn ghost fav" title="Favorite">♡</button>
+          <button class="btn ghost arc" title="Archive">📦</button>
+          <div class="menu">
+            <button class="btn ghost more" title="More">⋯</button>
+            <div class="menu-list">
+              <button class="mi open">Open</button>
+              <button class="mi lab">Labels…</button>
+              <button class="mi fld">Folder…</button>
+              <button class="mi ico">Icon…</button>
+            </div>
+          </div>
+        </div>
+      </li>
+    </template>
+
+    <!-- ICON PICKER -->
+    <dialog id="iconDlg" class="dlg">
+      <div class="dlg-head row between center">
+        <strong>Pick an icon</strong>
+        <button class="btn ghost" id="iconDlgClose">✕</button>
+      </div>
+      <div class="grid g-8 gap-xs" id="iconGrid"></div>
+      <div class="row gap-sm pad-xs">
+        <input
+          id="iconCustom"
+          class="input"
+          placeholder="Custom emoji/text or hex: 1F4A1"
+        />
+        <button id="iconApply" class="btn">Apply</button>
+      </div>
+    </dialog>
+
+    <!-- LABEL MANAGER -->
+    <dialog id="labelDlg" class="dlg">
+      <div class="dlg-head row between center">
+        <strong>Labels</strong>
+        <button class="btn ghost" id="labelDlgClose">✕</button>
+      </div>
+      <div id="labelList" class="row wrap gap-xs pad-xs"></div>
+      <div class="row gap-xs pad-xs">
+        <input id="labelNew" class="input" placeholder="New label" />
+        <button id="labelAdd" class="btn">Add</button>
+      </div>
+    </dialog>
+
+    <!-- GENERIC MODAL (confirm / text-input) -->
+    <dialog id="modal" class="dlg">
+      <div class="dlg-head row between center">
+        <strong id="modalTitle">Confirm</strong>
+        <button class="btn ghost" id="modalClose">✕</button>
+      </div>
+      <div class="pad-sm" id="modalBody"></div>
+      <div class="row gap-sm pad-sm">
+        <input id="modalInput" class="input" style="display: none" />
+        <button class="btn" id="modalOk">OK</button>
+        <button class="btn ghost" id="modalCancel">Cancel</button>
+      </div>
+    </dialog>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

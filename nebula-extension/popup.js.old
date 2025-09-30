@@ -1,0 +1,63 @@
+import { openDB, getAllHeaders } from "./db.js";
+
+const listEl = document.getElementById("list");
+const statusEl = document.getElementById("status");
+const searchEl = document.getElementById("search");
+const sortEl = document.getElementById("sort");
+const syncBtn = document.getElementById("syncBtn");
+
+// TODO: ถ้าใช้หลายโปรไฟล์ เปลี่ยนค่าตรงนี้ หรือเก็บ profileIndex ใน meta/options
+const PROFILE_INDEX = 0;
+
+function fmtTime(ms) {
+  const d = new Date(ms);
+  return d.toLocaleString();
+}
+
+function render(items) {
+  listEl.innerHTML = "";
+  for (const it of items) {
+    const li = document.createElement("li");
+    li.className = "item";
+    li.title = it.title || "(untitled)";
+    li.innerHTML = `<div class="title">${it.title || "(untitled)"}</div>
+                    <div class="meta">${fmtTime(it.updated)}</div>`;
+    li.onclick = () => {
+      const suffix = PROFILE_INDEX ? `/u/${PROFILE_INDEX}` : "/u/0";
+      const url = `https://gemini.google.com${suffix}/app/${it.id}`;
+      chrome.tabs.create({ url });
+    };
+    listEl.appendChild(li);
+  }
+  statusEl.textContent = `${items.length} conversations`;
+}
+
+async function refreshView() {
+  await openDB();
+  let items = await getAllHeaders();
+  const q = searchEl.value.trim().toLowerCase();
+  if (q) items = items.filter((x) => (x.title || "").toLowerCase().includes(q));
+  if (sortEl.value === "asc") items.sort((a, b) => a.updated - b.updated);
+  else items.sort((a, b) => b.updated - a.updated);
+  render(items);
+}
+
+searchEl.addEventListener("input", refreshView);
+sortEl.addEventListener("change", refreshView);
+
+syncBtn.addEventListener("click", async () => {
+  statusEl.textContent = "Syncing…";
+  const resp = await chrome.runtime.sendMessage({
+    type: "SYNC_HEADERS",
+    profileIndex: PROFILE_INDEX,
+  });
+  if (!resp?.ok) {
+    statusEl.textContent = "Sync failed: " + resp?.error;
+  } else {
+    statusEl.textContent = `Synced ${resp.added} new conversations`;
+    await refreshView();
+  }
+});
+
+// initial view load
+refreshView();
